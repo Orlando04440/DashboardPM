@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dashboard - Parte General Policía Municipal</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root{--bg:#f5f7fb;--card:#fff;--ink:#172033;--muted:#6b7280;--line:#dfe3ea;--brand:#1f6f43;--brand2:#2e8b57;--warn:#a16207;--bad:#b42318;--good:#067647;--blue:#175cd3}
+    *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+    header{background:#0f3d2c;color:#fff;padding:18px 24px;position:sticky;top:0;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+    header h1{font-size:20px;margin:0 0 4px} header p{margin:0;color:#d7efe4;font-size:13px}
+    .wrap{max-width:1500px;margin:0 auto;padding:20px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.tab{border:1px solid var(--line);background:#fff;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:700}.tab.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+    .panel{display:none}.panel.active{display:block}.grid{display:grid;gap:14px}.grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 2px 8px rgba(20,30,50,.04)}.card h2,.card h3{margin:0 0 12px}.muted{color:var(--muted)}
+    .kpi{font-size:30px;font-weight:800;line-height:1.1}.kpi-label{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:6px}.kpi-sub{font-size:12px;margin-top:6px}.good{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+    label{font-size:12px;font-weight:700;color:#374151}.field{display:flex;flex-direction:column;gap:6px}.form-grid{display:grid;grid-template-columns:repeat(5,minmax(130px,1fr));gap:12px}input,select{width:100%;padding:10px 11px;border:1px solid #cfd6df;border-radius:9px;background:#fff;color:#111827}input:focus,select:focus{outline:2px solid #b7dfca;border-color:var(--brand)}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.btn{border:0;border-radius:9px;padding:10px 14px;font-weight:800;cursor:pointer}.btn.primary{background:var(--brand);color:#fff}.btn.secondary{background:#eef2f6;color:#263247}.btn.danger{background:#fff1f0;color:var(--bad);border:1px solid #ffd5d2}.btn.blue{background:#eaf2ff;color:var(--blue)}
+    table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:9px 8px;border-bottom:1px solid #e6e9ef;text-align:right;white-space:nowrap}th{background:#f8fafc;color:#3b4657;font-size:12px;position:sticky;top:0}th:first-child,td:first-child{text-align:left}.table-wrap{overflow:auto;max-height:420px;border:1px solid var(--line);border-radius:10px}
+    .filters{display:grid;grid-template-columns:repeat(4,minmax(160px,1fr));gap:10px;margin-bottom:14px}.bar-row{display:grid;grid-template-columns:100px 1fr 60px;gap:10px;align-items:center;margin:9px 0}.bar{height:12px;background:#edf1f5;border-radius:999px;overflow:hidden}.bar span{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2));border-radius:999px}.badge{display:inline-block;padding:3px 7px;border-radius:999px;font-size:11px;font-weight:800;background:#eef2f6}.badge.ok{background:#e8f7ef;color:#067647}.badge.alert{background:#fff1f0;color:#b42318}
+    .notice{padding:10px 12px;border-radius:9px;font-size:13px;margin-top:12px}.notice.ok{background:#ecfdf3;color:#05603a}.notice.alert{background:#fff3f0;color:#9b1c1c}.small{font-size:12px}.footer-note{font-size:12px;color:var(--muted);margin-top:12px}
+    @media(max-width:1000px){.grid-4,.grid-3,.grid-2{grid-template-columns:1fr 1fr}.form-grid{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:620px){.grid-4,.grid-3,.grid-2,.form-grid,.filters{grid-template-columns:1fr}.wrap{padding:12px}header{padding:14px}.kpi{font-size:26px}}
+  </style>
+</head>
+<body>
+<header><h1>Parte General Policía Municipal</h1><p>Captura de personal, incidencias, estadísticas por área y exportación a Excel.</p></header>
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab active" data-tab="dashboard">Dashboard</button>
+    <button class="tab" data-tab="captura">Captura</button>
+    <button class="tab" data-tab="registros">Registros</button>
+  </div>
+
+  <section id="dashboard" class="panel active">
+    <div class="card" style="margin-bottom:14px">
+      <div class="filters">
+        <div class="field"><label>Fecha</label><input type="date" id="fFecha"></div>
+        <div class="field"><label>Área</label><select id="fArea"><option value="TODAS">Todas</option><option>CENTRO</option><option>NORTE</option><option>ESTE</option></select></div>
+        <div class="field"><label>Grupo</label><select id="fGrupo"><option value="TODOS">Todos</option></select></div>
+        <div class="field"><label>Acciones</label><button class="btn secondary" id="limpiarFiltros">Mostrar todo</button></div>
+      </div>
+    </div>
+    <div class="grid grid-4" id="kpis"></div>
+    <div class="grid grid-2" style="margin-top:14px">
+      <div class="card"><h3>Asistencia por área</h3><div id="areaBars"></div></div>
+      <div class="card"><h3>Novedades</h3><div id="novedadesBars"></div></div>
+    </div>
+    <div class="grid grid-2" style="margin-top:14px">
+      <div class="card"><h3>Resumen por área</h3><div class="table-wrap"><table id="areaTable"></table></div></div>
+      <div class="card"><h3>Último parámetro por área</h3><div class="table-wrap"><table id="latestTable"></table></div></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h3>Resultados por grupo / horario</h3><div class="table-wrap"><table id="groupTable"></table></div></div>
+  </section>
+
+  <section id="captura" class="panel">
+    <div class="card">
+      <h2 id="formTitle">Nuevo registro</h2>
+      <div class="form-grid">
+        <div class="field"><label>Fecha</label><input id="fecha" type="date" required></div>
+        <div class="field"><label>Área</label><select id="area"><option>CENTRO</option><option>NORTE</option><option>ESTE</option></select></div>
+        <div class="field"><label>Grupo</label><select id="grupo"></select></div>
+        <div class="field"><label>Horario</label><input id="horario" placeholder="08:00-20:00"></div>
+        <div class="field"><label>Efectivo</label><input id="efectivo" type="number" min="0" value="0"></div>
+        <div class="field"><label>Presente</label><input id="presente" type="number" min="0" value="0"></div>
+        <div class="field"><label>Comisión</label><input id="comision" type="number" min="0" value="0"></div>
+        <div class="field"><label>TC</label><input id="tc" type="number" min="0" value="0"></div>
+        <div class="field"><label>Permiso</label><input id="permiso" type="number" min="0" value="0"></div>
+        <div class="field"><label>Inc.</label><input id="inc" type="number" min="0" value="0"></div>
+        <div class="field"><label>Faltos</label><input id="faltos" type="number" min="0" value="0"></div>
+        <div class="field"><label>Vac.</label><input id="vac" type="number" min="0" value="0"></div>
+      </div>
+      <div id="cuadre"></div>
+      <div class="actions">
+        <button class="btn primary" id="guardar">Guardar registro</button>
+        <button class="btn secondary" id="nuevo">Limpiar</button>
+        <button class="btn blue" id="exportar">Exportar Excel</button>
+        <label class="btn secondary" style="cursor:pointer">Importar Excel<input id="importar" type="file" accept=".xlsx,.xls" hidden></label>
+      </div>
+      <div class="footer-note">Los datos se guardan en este navegador. Usa “Exportar Excel” como respaldo y para trabajar el archivo en Excel.</div>
+    </div>
+  </section>
+
+  <section id="registros" class="panel">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><h2>Registros</h2><div class="muted small" id="countText"></div></div><div class="actions" style="margin:0"><button class="btn blue" id="exportar2">Exportar Excel</button><button class="btn danger" id="borrarTodo">Borrar todo</button></div></div>
+      <div class="table-wrap" style="margin-top:12px"><table id="recordsTable"></table></div>
+    </div>
+  </section>
+</div>
+<script>
+const GROUPS=[
+ ['MOTORIZADOS','08:00-20:00'],['CICLISTA','07:00-19:00'],['OPERATIVO','07:30-21:30'],['PUESTO FIJO','06:00-18:00'],['PUESTO FIJO','18:00-06:00'],['SEG. DE INSTA','06:00-14:00'],['SEG. DE INSTA','08:00-16:00'],['SEG. DE INSTA','12:00-20:00'],['SIVIMUPA','06:00-18:00'],['SIVIMUPA','08:00-16:00'],['SIVIMUPA','18:00-06:00'],['SIVIMUPA','07:00-19:00'],['SIVIMUPA','14:00-22:00'],['SIVIMUPA','22:00-06:00'],['SIVIMUPA','10:00-18:00'],['ESCOLTA','05:00-17:00'],['ADMINISTRATIVOS','08:00-16:00'],['CAPACITACION','08:00-16:00'],['ANALISIS #1','07:00-15:00'],['ANALISIS #2','13:00-21:00'],['PRIMEROS AUX.','06:00-18:00'],['SUPERVISORES','10:00-22:00']
+];
+const KEYS=['efectivo','presente','comision','tc','permiso','inc','faltos','vac'];
+let editingId=null;
+let data=JSON.parse(localStorage.getItem('pm_records')||'[]');
+const $=id=>document.getElementById(id);
+function today(){return new Date().toISOString().slice(0,10)}
+function num(id){return Math.max(0,Number($(id).value)||0)}
+function save(){localStorage.setItem('pm_records',JSON.stringify(data))}
+function init(){
+ $('fecha').value=today(); $('fFecha').value='';
+ $('grupo').innerHTML=GROUPS.map(([g])=>`<option>${g}</option>`).join(''); syncHorario();
+ $('fGrupo').innerHTML='<option value="TODOS">Todos</option>'+[...new Set(GROUPS.map(x=>x[0]))].map(g=>`<option>${g}</option>`).join('');
+ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+ $('grupo').onchange=syncHorario; KEYS.forEach(k=>$(k).oninput=checkCuadre); $('efectivo').oninput=checkCuadre;
+ $('guardar').onclick=saveRecord; $('nuevo').onclick=clearForm; $('exportar').onclick=exportExcel; $('exportar2').onclick=exportExcel; $('importar').onchange=importExcel;
+ $('borrarTodo').onclick=()=>{if(confirm('¿Eliminar todos los registros guardados en este navegador?')){data=[];save();renderAll()}};
+ ['fFecha','fArea','fGrupo'].forEach(id=>$(id).onchange=renderDashboard); $('limpiarFiltros').onclick=()=>{$('fFecha').value='';$('fArea').value='TODAS';$('fGrupo').value='TODOS';renderDashboard()};
+ renderAll(); checkCuadre();
+}
+function showTab(id){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===id)); if(id==='dashboard')renderDashboard(); if(id==='registros')renderRecords()}
+function syncHorario(){const g=$('grupo').value;const match=GROUPS.find(x=>x[0]===g);if(match)$('horario').value=match[1]}
+function clearForm(){editingId=null;$('formTitle').textContent='Nuevo registro';$('fecha').value=today();$('area').value='CENTRO';$('grupo').selectedIndex=0;syncHorario();KEYS.forEach(k=>$(k).value=0);checkCuadre()}
+function checkCuadre(){const efectivo=num('efectivo');const total=num('presente')+num('comision')+num('tc')+num('permiso')+num('inc')+num('faltos')+num('vac');const diff=efectivo-total;$('cuadre').innerHTML=`<div class="notice ${diff===0?'ok':'alert'}">Control: Efectivo ${efectivo} - suma de estados ${total} = <b>${diff}</b> ${diff===0?'✓ Cuadra':'⚠ Revisar captura'}</div>`}
+function saveRecord(){const rec={id:editingId||Date.now(),fecha:$('fecha').value||today(),area:$('area').value,grupo:$('grupo').value,horario:$('horario').value.trim(),updatedAt:new Date().toISOString()};KEYS.forEach(k=>rec[k]=num(k));if(editingId){data=data.map(r=>r.id===editingId?rec:r)}else data.push(rec);save();clearForm();renderAll();showTab('dashboard')}
+function editRecord(id){const r=data.find(x=>x.id===id);if(!r)return;editingId=id;$('formTitle').textContent='Editar registro';['fecha','area','grupo','horario',...KEYS].forEach(k=>$(k).value=r[k]??0);checkCuadre();showTab('captura')}
+function delRecord(id){if(confirm('¿Eliminar este registro?')){data=data.filter(x=>x.id!==id);save();renderAll()}}
+function filtered(){return data.filter(r=>(!$('fFecha').value||r.fecha===$('fFecha').value)&&($('fArea').value==='TODAS'||r.area===$('fArea').value)&&($('fGrupo').value==='TODOS'||r.grupo===$('fGrupo').value))}
+function sum(rows,key){return rows.reduce((a,r)=>a+(Number(r[key])||0),0)}
+function agg(rows){const o={};KEYS.forEach(k=>o[k]=sum(rows,k));o.novedades=o.comision+o.tc+o.permiso+o.inc+o.faltos+o.vac;o.asistencia=o.efectivo?o.presente/o.efectivo:0;o.cuadre=o.efectivo-(o.presente+o.novedades);return o}
+function renderDashboard(){const rows=filtered(),a=agg(rows);const cards=[['Personal asignado',a.efectivo,''],['Personal presente',a.presente,a.efectivo?`${(a.asistencia*100).toFixed(1)}% de asistencia`:'Sin datos'],['Novedades',a.novedades,`Comisión ${a.comision} · TC ${a.tc} · Permiso ${a.permiso}`],['Diferencia de control',a.cuadre,a.cuadre===0?'Captura cuadrada':'Revisar captura']];$('kpis').innerHTML=cards.map((x,i)=>`<div class="card"><div class="kpi-label">${x[0]}</div><div class="kpi ${i===3&&a.cuadre!==0?'bad':''}">${x[1]}</div><div class="kpi-sub muted">${x[2]}</div></div>`).join('');
+ const areas=['CENTRO','NORTE','ESTE'];$('areaBars').innerHTML=areas.map(ar=>{const z=agg(rows.filter(r=>r.area===ar));const p=z.efectivo?Math.min(100,z.asistencia*100):0;return `<div class="bar-row"><b>${ar}</b><div class="bar"><span style="width:${p}%"></span></div><span>${p.toFixed(1)}%</span></div>`}).join('')||'<span class="muted">Sin datos</span>';
+ const nov=[['Comisión',a.comision],['TC',a.tc],['Permiso',a.permiso],['Inc.',a.inc],['Faltos',a.faltos],['Vac.',a.vac]],mx=Math.max(1,...nov.map(x=>x[1]));$('novedadesBars').innerHTML=nov.map(([k,v])=>`<div class="bar-row"><span>${k}</span><div class="bar"><span style="width:${v/mx*100}%"></span></div><b>${v}</b></div>`).join('');
+ const headers=['Área','Efectivo','Presente','Asistencia','Comisión','TC','Permiso','Inc.','Faltos','Vac.','Control'];$('areaTable').innerHTML='<thead><tr>'+headers.map(h=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>'+areas.map(ar=>{const z=agg(rows.filter(r=>r.area===ar));return `<tr><td><b>${ar}</b></td><td>${z.efectivo}</td><td>${z.presente}</td><td>${(z.asistencia*100).toFixed(1)}%</td><td>${z.comision}</td><td>${z.tc}</td><td>${z.permiso}</td><td>${z.inc}</td><td>${z.faltos}</td><td>${z.vac}</td><td><span class="badge ${z.cuadre===0?'ok':'alert'}">${z.cuadre}</span></td></tr>`}).join('')+'</tbody>';
+ $('latestTable').innerHTML='<thead><tr><th>Área</th><th>Fecha</th><th>Grupo</th><th>Horario</th><th>Efectivo</th><th>Presente</th><th>Asistencia</th></tr></thead><tbody>'+areas.map(ar=>{const rr=[...data].filter(r=>r.area===ar).sort((x,y)=>(y.fecha+y.updatedAt).localeCompare(x.fecha+x.updatedAt))[0];if(!rr)return `<tr><td><b>${ar}</b></td><td colspan="6" class="muted">Sin registros</td></tr>`;const p=rr.efectivo?rr.presente/rr.efectivo*100:0;return `<tr><td><b>${ar}</b></td><td>${rr.fecha}</td><td>${rr.grupo}</td><td>${rr.horario}</td><td>${rr.efectivo}</td><td>${rr.presente}</td><td>${p.toFixed(1)}%</td></tr>`}).join('')+'</tbody>';
+ const gs=[...new Set(rows.map(r=>r.grupo+'|'+r.horario))];$('groupTable').innerHTML='<thead><tr><th>Grupo / Horario</th><th>Efectivo</th><th>Presente</th><th>Asistencia</th><th>Comisión</th><th>TC</th><th>Permiso</th><th>Inc.</th><th>Faltos</th><th>Vac.</th></tr></thead><tbody>'+gs.map(key=>{const [g,h]=key.split('|'),z=agg(rows.filter(r=>r.grupo===g&&r.horario===h));return `<tr><td><b>${g}</b> · ${h}</td><td>${z.efectivo}</td><td>${z.presente}</td><td>${(z.asistencia*100).toFixed(1)}%</td><td>${z.comision}</td><td>${z.tc}</td><td>${z.permiso}</td><td>${z.inc}</td><td>${z.faltos}</td><td>${z.vac}</td></tr>`}).join('')+'</tbody>';
+}
+function renderRecords(){const rows=[...data].sort((a,b)=>(b.fecha+b.updatedAt).localeCompare(a.fecha+a.updatedAt));$('countText').textContent=`${rows.length} registro(s) guardado(s)`;$('recordsTable').innerHTML='<thead><tr><th>Fecha</th><th>Área</th><th>Grupo</th><th>Horario</th><th>Efectivo</th><th>Presente</th><th>Comisión</th><th>TC</th><th>Permiso</th><th>Inc.</th><th>Faltos</th><th>Vac.</th><th>Acciones</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${r.fecha}</td><td>${r.area}</td><td>${r.grupo}</td><td>${r.horario}</td>${KEYS.map(k=>`<td>${r[k]}</td>`).join('')}<td><button class="btn secondary" onclick="editRecord(${r.id})">Editar</button> <button class="btn danger" onclick="delRecord(${r.id})">Eliminar</button></td></tr>`).join('')+'</tbody>'}
+function renderAll(){renderDashboard();renderRecords()}
+function exportExcel(){if(!window.XLSX){alert('No se pudo cargar el módulo de Excel. Verifica tu conexión a internet.');return}const exportRows=data.map(r=>({Fecha:r.fecha,Area:r.area,Grupo:r.grupo,Horario:r.horario,Efectivo:r.efectivo,Presente:r.presente,Comision:r.comision,TC:r.tc,Permiso:r.permiso,Inc:r.inc,Faltos:r.faltos,Vac:r.vac,Control:r.efectivo-(r.presente+r.comision+r.tc+r.permiso+r.inc+r.faltos+r.vac)}));const ws=XLSX.utils.json_to_sheet(exportRows);ws['!cols']=[12,12,22,15,10,10,10,8,10,8,10,8,10].map(w=>({wch:w}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Registros');const areas=['CENTRO','NORTE','ESTE'];const resumen=areas.map(ar=>{const z=agg(data.filter(r=>r.area===ar));return {Area:ar,Efectivo:z.efectivo,Presente:z.presente,Asistencia:z.asistencia,Comision:z.comision,TC:z.tc,Permiso:z.permiso,Inc:z.inc,Faltos:z.faltos,Vac:z.vac,Control:z.cuadre}});const wr=XLSX.utils.json_to_sheet(resumen);XLSX.utils.book_append_sheet(wb,wr,'Resumen');XLSX.writeFile(wb,`Parte_General_Policia_${today()}.xlsx`)}
+function importExcel(ev){const file=ev.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array'});const sh=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(sh,{defval:0});const imported=rows.map((r,i)=>({id:Date.now()+i,fecha:String(r.Fecha||r.FECHA||today()).slice(0,10),area:String(r.Area||r.AREA||'CENTRO').toUpperCase(),grupo:String(r.Grupo||r.GRUPO||'MOTORIZADOS'),horario:String(r.Horario||r.HORARIO||''),efectivo:Number(r.Efectivo||r.EFECTIVO||0),presente:Number(r.Presente||r.PRESENTE||0),comision:Number(r.Comision||r.COMISION||0),tc:Number(r.TC||0),permiso:Number(r.Permiso||r.PERMISO||0),inc:Number(r.Inc||r.INC||0),faltos:Number(r.Faltos||r.FALTOS||0),vac:Number(r.Vac||r.VAC||0),updatedAt:new Date().toISOString()}));data=data.concat(imported);save();renderAll();alert(`${imported.length} registro(s) importado(s).`)}catch(err){alert('No se pudo importar el archivo de Excel.')}finally{ev.target.value=''}};reader.readAsArrayBuffer(file)}
+init();
+</script>
+</body></html>
